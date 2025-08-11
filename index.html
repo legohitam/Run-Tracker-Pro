@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RunTracker Pro - Your Ultimate Running Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #10b981;
+            --dark: #1e293b;
+            --light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background-color: var(--light);
+            color: var(--dark);
+        }
+
+        #map {
+            height: 300px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .floating-btn {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        @media (max-width: 768px) {
+            #map {
+                height: 250px;
+            }
+        }
+
+        .pace-chart {
+            height: 250px;
+        }
+
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div class="flex items-center">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/58e3c18a-ecbe-4a5e-a36c-57415ae9b946.png"
+                    alt="RunTracker Pro Logo"
+                    class="mr-3 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                <h1 class="text-2xl font-bold text-indigo-600">RunTracker Pro</h1>
+            </div>
+
+            <!-- Page Content Sections -->
+            <div id="plan-content" class="hidden container mx-auto px-4 py-8">
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-6 shadow">
+                    <h2 class="text-2xl font-bold mb-4">Training Plan</h2>
+                    <div class="space-y-4">
+                        <div class="p-4 border-b border-gray-200 dark:border-slate-700">
+                            <h3 class="font-semibold">5K Beginner Program</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Week 3 of 12 - Easy Run Today</p>
+                            <div class="mt-2 w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div class="bg-indigo-600 h-2 rounded-full" style="width: 25%"></div>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-slate-700 rounded-lg">
+                            <h3 class="font-semibold">Today's Workout</h3>
+                            <p class="text-sm">30 min easy run</p>
+                            <button class="mt-2 px-4 py-2 bg-indigo-600 text-white rounded-lg">
+                                Start Workout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="achievements-content" class="hidden container mx-auto px-4 py-8">
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-6 shadow">
+                    <h2 class="text-2xl font-bold mb-4">Your Achievements</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <div class="p-4 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg text-center">
+                            <div class="text-4xl mb-2">🏃</div>
+                            <p class="font-medium">First 5K</p>
+                            <p class="text-sm text-gray-500">Completed 3/21/24</p>
+                        </div>
+                        <div class="p-4 bg-gray-100 dark:bg-slate-700 rounded-lg text-center">
+                            <div class="text-4xl mb-2">🏅</div>
+                            <p class="font-medium">100 Km Club</p>
+                            <p class="text-sm text-gray-500">92.5/100 km</p>
+                        </div>
+                        <div class="p-4 bg-gray-100 dark:bg-slate-700 rounded-lg text-center">
+                            <div class="text-4xl mb-2">🔥</div>
+                            <p class="font-medium">5 Day Streak</p>
+                            <p class="text-sm text-gray-500">Current: 3 days</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="settings-content" class="hidden container mx-auto px-4 py-8">
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-6 shadow">
+                    <h2 class="text-2xl font-bold mb-4">Settings</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-medium">Units</h3>
+                            <div class="flex space-x-4 mt-2">
+                                <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Metric</button>
+                                <button class="px-4 py-2 bg-gray-200 dark:bg-slate-700 rounded-lg">Imperial</button>
+                            </div>
+                        </div>
+                        <div class="pt-4 border-t border-gray-200 dark:border-slate-700">
+                            <h3 class="font-medium">Notifications</h3>
+                            <label class="flex items-center mt-2">
+                                <input type="checkbox" class="form-checkbox rounded" checked>
+                                <span class="ml-2">Workout Reminders</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="theme-toggle"
+                    class="p-2 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="p-2 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                    <i class="fas fa-user"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main>
+            <!-- Stats Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 dark:text-gray-300 text-sm">Total Distance</p>
+                            <h2 class="text-2xl font-bold">24.7<span class="text-sm ml-1">km</span></h2>
+                        </div>
+                        <div
+                            class="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 p-2 rounded-lg">
+                            <i class="fas fa-route"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 dark:text-gray-300 text-sm">Average Pace</p>
+                            <h2 class="text-2xl font-bold">5'27"<span class="text-sm ml-1">/km</span></h2>
+                        </div>
+                        <div
+                            class="bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-300 p-2 rounded-lg">
+                            <i class="fas fa-tachometer-alt"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 dark:text-gray-300 text-sm">Calories Burned</p>
+                            <h2 class="text-2xl font-bold">1,276<span class="text-sm ml-1">kcal</span></h2>
+                        </div>
+                        <div class="bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300 p-2 rounded-lg">
+                            <i class="fas fa-fire"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-500 dark:text-gray-300 text-sm">Workouts</p>
+                            <h2 class="text-2xl font-bold">8<span class="text-sm ml-1">runs</span></h2>
+                        </div>
+                        <div
+                            class="bg-yellow-100 dark:bg-yellow-900/50 text-yellow-600 dark:text-yellow-300 p-2 rounded-lg">
+                            <i class="fas fa-running"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map and Main Controls -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Map View -->
+                <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <h3 class="text-lg font-semibold mb-3">Today's Run</h3>
+                    <div id="map" class="relative">
+                        <div id="map-container" class="w-full h-full rounded-lg"></div>
+                        <div class="absolute bottom-4 right-4 bg-white dark:bg-slate-700 p-2 rounded-lg shadow-md">
+                            <span class="text-sm font-medium">4.2 km / 22'16"</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Run Controls -->
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <h3 class="text-lg font-semibold mb-3">Start Running</h3>
+                    <div class="flex flex-col space-y-4">
+                        <button id="start-run"
+                            class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition duration-200 flex items-center justify-center">
+                            <i class="fas fa-play mr-2"></i> Start New Run
+                        </button>
+
+                        <div class="bg-gray-50 dark:bg-slate-700 rounded-lg p-4">
+                            <h4 class="text-sm font-medium mb-2">Quick Start</h4>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="startQuickRun('5k')"
+                                    class="py-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-md text-sm hover:bg-indigo-200 dark:hover:bg-indigo-800/50 transition">
+                                    5K Run
+                                </button>
+                                <button onclick="startQuickRun('10k')"
+                                    class="py-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-md text-sm hover:bg-indigo-200 dark:hover:bg-indigo-800/50 transition">
+                                    10K Run
+                                </button>
+                                <button onclick="startQuickRun('interval')"
+                                    class="py-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-md text-sm hover:bg-indigo-200 dark:hover:bg-indigo-800/50 transition">
+                                    Interval Run
+                                </button>
+                                <button onclick="startQuickRun('free')"
+                                    class="py-2 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded-md text-sm hover:bg-indigo-200 dark:hover:bg-indigo-800/50 transition">
+                                    Free Run
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-slate-700 rounded-lg p-4">
+                            <h4 class="text-sm font-medium mb-2">Training Plan</h4>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm">Week 3 of 12</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">5K Beginner Plan</p>
+                                </div>
+                                <progress class="w-full mx-4 h-2 rounded-lg bg-gray-200 dark:bg-gray-600" value="25"
+                                    max="100"></progress>
+                                <span class="text-sm font-medium">25%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Feed and Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Recent Activities -->
+                <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">Recent Activities</h3>
+                        <button class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">View All</button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- Activity Item -->
+                        <div class="flex items-start p-3 border-b border-gray-100 dark:border-slate-700">
+                            <div
+                                class="bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 p-2 rounded-lg mr-3">
+                                <i class="fas fa-running"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium">Morning Run</h4>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Today • 5.2 km • 28:34</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-medium">5'28"/km</p>
+                                <p class="text-sm text-green-500">+1% faster</p>
+                            </div>
+                        </div>
+
+                        <!-- Activity Item -->
+                        <div class="flex items-start p-3 border-b border-gray-100 dark:border-slate-700">
+                            <div
+                                class="bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-300 p-2 rounded-lg mr-3">
+                                <i class="fas fa-stopwatch"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium">Interval Training</h4>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Yesterday • 7.1 km • 38:12</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-medium">5'22"/km</p>
+                                <p class="text-sm text-green-500">+3% faster</p>
+                            </div>
+                        </div>
+
+                        <!-- Activity Item -->
+                        <div class="flex items-start p-3">
+                            <div
+                                class="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-300 p-2 rounded-lg mr-3">
+                                <i class="fas fa-mountain"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium">Trail Run</h4>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Jun 12 • 8.5 km • 52:08</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-medium">6'12"/km</p>
+                                <p class="text-sm text-gray-500">Trail</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Charts -->
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-4 shadow">
+                    <h3 class="text-lg font-semibold mb-4">Performance Trends</h3>
+
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="text-sm font-medium">Weekly Distance</h4>
+                            <span
+                                class="text-xs px-2 py-1 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded">+12%</span>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-slate-700 rounded-lg h-40 px-4 py-3">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/8165702f-56bb-40d1-a586-70790a45087c.png"
+                                alt="Line chart showing weekly running distances with an upward trend"
+                                class="w-full h-full">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="text-sm font-medium">Pace Distribution</h4>
+                            <span
+                                class="text-xs px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-300 rounded">5'28"
+                                avg</span>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-slate-700 rounded-lg h-40 px-4 py-3">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/0348bd9c-572e-4394-aa0b-c8bc0b45e668.png"
+                                alt="Bar chart showing pace distribution with majority of runs between 5'00 and 6'00 per kilometer"
+                                class="w-full h-full">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Run Session Modal -->
+        <div id="run-modal"
+            class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md overflow-hidden slide-in">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold">Running Session</h3>
+                        <button id="close-run-modal" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <!-- Timer Display -->
+                    <div class="flex justify-center mb-6">
+                        <div class="relative">
+                            <svg class="w-40 h-40">
+                                <circle class="text-gray-200 dark:text-slate-600" stroke-width="6" stroke="currentColor"
+                                    fill="transparent" r="70" cx="80" cy="80" />
+                                <circle class="text-indigo-600" stroke-width="6" stroke-dasharray="439.8"
+                                    stroke-dashoffset="0" stroke-linecap="round" stroke="currentColor"
+                                    fill="transparent" r="70" cx="80" cy="80" />
+                            </svg>
+                            <div
+                                class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
+                                <div id="run-timer" class="text-3xl font-bold">00:00:00</div>
+                                <div id="run-distance" class="text-sm text-gray-500 dark:text-gray-400">0.00 km</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pace and Metrics -->
+                    <div class="grid grid-cols-3 gap-4 mb-6 text-center">
+                        <div>
+                            <div class="text-gray-500 dark:text-gray-400 text-sm">Current Pace</div>
+                            <div id="current-pace" class="font-bold">--'--"/km</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-500 dark:text-gray-400 text-sm">Avg Pace</div>
+                            <div id="avg-pace" class="font-bold">--'--"/km</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-500 dark:text-gray-400 text-sm">Calories</div>
+                            <div id="calories-burned" class="font-bold">0 kcal</div>
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="flex justify-center space-x-4">
+                        <button id="pause-run"
+                            class="p-4 bg-gray-100 dark:bg-slate-700 rounded-full hover:bg-gray-200 dark:hover:bg-slate-600 transition">
+                            <i class="fas fa-pause text-xl"></i>
+                        </button>
+                        <button id="stop-run"
+                            class="p-4 bg-red-500 text-white rounded-full hover:bg-red-600 transition">
+                            <i class="fas fa-stop text-xl"></i>
+                        </button>
+                        <button id="lap-run"
+                            class="p-4 bg-gray-100 dark:bg-slate-700 rounded-full hover:bg-gray-200 dark:hover:bg-slate-600 transition">
+                            <i class="fas fa-flag text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav
+        class="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-gray-200 dark:border-slate-700 flex justify-around py-3 px-4">
+        <a href="#home" class="nav-link flex flex-col items-center text-indigo-600 dark:text-indigo-400"
+            data-page="home">
+            <i class="fas fa-home text-xl mb-1"></i>
+            <span class="text-xs">Home</span>
+        </a>
+        <a href="#plan"
+            class="nav-link flex flex-col items-center text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+            data-page="plan">
+            <i class="fas fa-calendar-alt text-xl mb-1"></i>
+            <span class="text-xs">Plan</span>
+        </a>
+        <a href="#achievements"
+            class="nav-link flex flex-col items-center text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+            data-page="achievements">
+            <i class="fas fa-trophy text-xl mb-1"></i>
+            <span class="text-xs">Achievements</span>
+        </a>
+        <a href="#settings"
+            class="nav-link flex flex-col items-center text-gray-500 dark:text-gray-400 hover:text-indigo-6 00 dark:hover:text-indigo-400"
+            data-page="settings">
+            <i class="fas fa-cog text-xl mb-1"></i>
+            <span class="text-xs">Settings</span>
+        </a>
+    </nav>
+
+    <script>
+        // Dark mode toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+
+        themeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+
+            if (html.classList.contains('dark')) {
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // Check for saved theme preference
+        if (localStorage.getItem('theme') === 'dark' ||
+            (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            html.classList.add('dark');
+            themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+        } else {
+            html.classList.remove('dark');
+            themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+        }
+
+        // Run session functionality
+        const runModal = document.getElementById('run-modal');
+        const startRunBtn = document.getElementById('start-run');
+        const closeRunModal = document.getElementById('close-run-modal');
+        const pauseRunBtn = document.getElementById('pause-run');
+        const stopRunBtn = document.getElementById('stop-run');
+        const lapRunBtn = document.getElementById('lap-run');
+        const runTimer = document.getElementById('run-timer');
+        const runDistance = document.getElementById('run-distance');
+        const currentPace = document.getElementById('current-pace');
+        const avgPace = document.getElementById('avg-pace');
+        const caloriesBurned = document.getElementById('calories-burned');
+
+        let timerInterval;
+        let seconds = 0;
+        let distance = 0;
+        let isRunning = false;
+        let pausedTime = 0;
+
+        function formatTime(totalSeconds) {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function formatPace(secondsPerKm) {
+            if (secondsPerKm === 0 || isNaN(secondsPerKm)) return "--'--\"";
+            const minutes = Math.floor(secondsPerKm / 60);
+            const seconds = Math.floor(secondsPerKm % 60);
+            return `${minutes}'${String(seconds).padStart(2, '0')}\"`;
+        }
+
+        function calculatePace(distanceKm, timeSeconds) {
+            if (distanceKm <= 0) return 0;
+            return timeSeconds / distanceKm;
+        }
+
+        function calculateCalories(timeMinutes) {
+            // Simplified calculation - in reality would depend on weight, speed, etc.
+            return Math.floor(timeMinutes * 10);
+        }
+
+        function updateRunData() {
+            runTimer.textContent = formatTime(seconds);
+
+            // Simulate distance increase
+            if (isRunning) {
+                distance += 0.01;
+                runDistance.textContent = distance.toFixed(2) + ' km';
+
+                const currentKmPace = calculatePace(distance, seconds);
+                currentPace.textContent = formatPace(currentKmPace);
+                avgPace.textContent = formatPace(currentKmPace);
+
+                const minutesElapsed = seconds / 60;
+                caloriesBurned.textContent = calculateCalories(minutesElapsed) + ' kcal';
+            }
+        }
+
+        startRunBtn.addEventListener('click', () => {
+            runModal.classList.remove('hidden');
+            isRunning = true;
+            seconds = 0;
+            distance = 0;
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (isRunning) {
+                    seconds++;
+                    updateRunData();
+                }
+            }, 1000);
+
+            updateRunData();
+        });
+
+        closeRunModal.addEventListener('click', () => {
+            runModal.classList.add('hidden');
+            clearInterval(timerInterval);
+            isRunning = false;
+        });
+
+        pauseRunBtn.addEventListener('click', () => {
+            if (isRunning) {
+                isRunning = false;
+                pausedTime = seconds;
+                pauseRunBtn.innerHTML = '<i class="fas fa-play text-xl"></i>';
+            } else {
+                isRunning = true;
+                // Adjust for paused time
+                const pausedDuration = seconds - pausedTime;
+                timerInterval = setInterval(() => {
+                    if (isRunning) {
+                        seconds++;
+                        updateRunData();
+                    }
+                }, 1000);
+                pauseRunBtn.innerHTML = '<i class="fas fa-pause text-xl"></i>';
+            }
+        });
+
+        stopRunBtn.addEventListener('click', () => {
+            isRunning = false;
+            clearInterval(timerInterval);
+
+            // Here you would typically save the run data
+            alert(`Run completed!\nDistance: ${distance.toFixed(2)} km\nDuration: ${formatTime(seconds)}\nAvg Pace: ${avgPace.textContent}/km`);
+
+            runModal.classList.add('hidden');
+        });
+
+        lapRunBtn.addEventListener('click', () => {
+            alert(`Lap recorded at ${formatTime(seconds)} - ${distance.toFixed(2)} km`);
+        });
+
+        // Initialize Leaflet Map (add this to your <head> in production: <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css">)
+        function initMap() {
+            if (typeof L !== 'undefined') {
+                const map = L.map('map-container').setView([51.505, -0.09], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }).addTo(map);
+
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const { latitude, longitude } = position.coords;
+                            map.setView([latitude, longitude], 15);
+                            L.marker([latitude, longitude]).addTo(map)
+                                .bindPopup("You are here").openPopup();
+                        },
+                        (error) => {
+                            console.error("Geolocation error:", error);
+                            alert("Enable location access for accurate tracking");
+                        }
+                    );
+                }
+            } else {
+                console.log("Leaflet map library not loaded");
+                document.getElementById('map-container').innerHTML = '<img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/84f3dec7-45c4-4bd0-b454-f69ab614c483.png" alt="GPS route map showing jogging path through city park with elevation changes" class="w-full h-full object-cover rounded-lg">';
+            }
+        }
+        initMap();
+
+        // Page Navigation
+        const navLinks = document.querySelectorAll('.nav-link');
+        const pages = {
+            home: document.querySelector('main'),
+            plan: document.getElementById('plan-content'),
+            achievements: document.getElementById('achievements-content'),
+            settings: document.getElementById('settings-content')
+        };
+
+        function showPage(page) {
+            Object.values(pages).forEach(p => p.classList.add('hidden'));
+            pages[page].classList.remove('hidden');
+            navLinks.forEach(link => {
+                if (link.dataset.page === page) {
+                    link.classList.remove('text-gray-500', 'dark:text-gray-400');
+                    link.classList.add('text-indigo-600', 'dark:text-indigo-400');
+                } else {
+                    link.classList.add('text-gray-500', 'dark:text-gray-400');
+                    link.classList.remove('text-indigo-600', 'dark:text-indigo-400');
+                }
+            });
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage(link.dataset.page);
+            });
+        });
+
+        // Handle initial page load from hash
+        window.addEventListener('load', () => {
+            const page = window.location.hash.slice(1) || 'home';
+            showPage(page);
+        });
+
+        // Performance charts animation
+        document.querySelectorAll('.bg-indigo-100, .bg-green-100').forEach(el => {
+            el.classList.add('animate-pulse');
+        });
+
+        // Quick run starter function
+        function startQuickRun(type) {
+            let presetDistance = 0;
+            let presetMessage = "";
+
+            switch (type) {
+                case '5k':
+                    presetDistance = 5;
+                    presetMessage = "5K Goal Set - Let's go for 5 kilometers!";
+                    break;
+                case '10k':
+                    presetDistance = 10;
+                    presetMessage = "10K Challenge - Ready for double digits?";
+                    break;
+                case 'interval':
+                    presetMessage = "Interval Training - Get ready for speed work!";
+                    break;
+                case 'free':
+                    presetMessage = "Free Run Mode - Run at your own pace!";
+                    break;
+            }
+
+            alert(presetMessage);
+            document.getElementById('start-run').click();
+
+            if (presetDistance > 0) {
+                setTimeout(() => {
+                    alert(`Distance goal: ${presetDistance}km will now be tracked!`);
+                }, 500);
+            }
+        }
+    </script>
+</body>
+
+</html>
